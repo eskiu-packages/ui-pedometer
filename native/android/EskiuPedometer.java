@@ -183,11 +183,26 @@ public final class EskiuPedometer {
     public static void query(int id, long from, long to) {
         Activity activity = UiActivity.current();
         if (activity == null) return;
-        activity.runOnUiThread(() -> withPermission(activity, granted -> {
-            if (!granted) { UiActivity.emit("pedometer", "query " + id + " denied"); return; }
-            if (counter(activity) == null) { UiActivity.emit("pedometer", "query " + id + " unavailable"); return; }
-            readOnce(activity, () -> UiActivity.emit("pedometer",
-                String.format(Locale.US, "query %d %d", id, stepsIn(samples(activity), from, to))));
-        }));
+        activity.runOnUiThread(() -> {
+            // Only the first query asks: closing the dialog brings the app to the foreground,
+            // which queries again, and would ask again without end.
+            boolean ask = !asked;
+            asked = true;
+            if (!ask && Build.VERSION.SDK_INT >= 29 && activity.checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION)
+                    != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                UiActivity.emit("pedometer", "query " + id + " denied");
+                return;
+            }
+            withPermission(activity, granted -> answer(activity, granted, id, from, to));
+        });
+    }
+
+    private static boolean asked;   // a query asked for the permission in this run
+
+    private static void answer(Activity activity, boolean granted, int id, long from, long to) {
+        if (!granted) { UiActivity.emit("pedometer", "query " + id + " denied"); return; }
+        if (counter(activity) == null) { UiActivity.emit("pedometer", "query " + id + " unavailable"); return; }
+        readOnce(activity, () -> UiActivity.emit("pedometer",
+            String.format(Locale.US, "query %d %d", id, stepsIn(samples(activity), from, to))));
     }
 }
