@@ -5,11 +5,17 @@ All notable changes to this package are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [0.1.7] - 2026-12-25
+
+### Changed
+
+- Depends on ui 0.9.0.
+
 ### Fixed
 
 - Android: `use_steps_between` asks for the permission once; denied, it asked again each time.
 
-## [0.1.6] - 2026-12-24
+## [0.1.6]
 
 ### Changed
 
